@@ -1,0 +1,745 @@
+<div
+  class="app"
+  [class.dark]="dark"
+  [class.mini]="collapsed"
+  [class.mobile]="mobile"
+  (document:keydown.escape)="mobile = false"
+>
+  @if (!user || !data) {
+    <section class="login">
+      <form (ngSubmit)="login()" ngNativeValidate>
+        <div class="brand" role="img" aria-label="FarmaStock 360"></div>
+        <h1>
+          {{
+            user
+              ? "Cargando inventario"
+              : initial
+                ? "Crea tu cuenta de administrador"
+                : ready
+                  ? "Iniciar sesión"
+                  : "Conectando…"
+          }}
+        </h1>
+        @if (ready && !user) {
+          <label
+            >Usuario<input
+              required
+              name="user"
+              autocomplete="username"
+              [(ngModel)]="name"
+              minlength="3"
+              maxlength="40"
+          /></label>
+          <label
+            >Contraseña<input
+              type="password"
+              required
+              name="password"
+              [autocomplete]="initial ? 'new-password' : 'current-password'"
+              [(ngModel)]="password"
+              minlength="12"
+              maxlength="128"
+          /></label>
+          @if (initial) {
+            <small
+              >Usa al menos 12 caracteres. Esta cuenta administrará el
+              inventario y los accesos.</small
+            >
+          }
+          <button class="primary" [disabled]="busy">
+            {{ initial ? "Crear cuenta" : "Entrar" }}
+          </button>
+        }
+        @if (error) {
+          <p class="error" role="alert">{{ error }}</p>
+          <button type="button" (click)="init()">Reintentar</button>
+        }
+      </form>
+    </section>
+  } @else {
+    @if (mobile) {
+      <button
+        class="shade"
+        aria-label="Cerrar menú"
+        (click)="mobile = false"
+      ></button>
+    }
+    <aside>
+      <div class="brand" role="img" aria-label="FarmaStock 360"></div>
+      <nav>
+        @for (n of nav; track n; let j = $index) {
+          <button
+            [title]="n"
+            [attr.aria-label]="n"
+            [attr.aria-current]="view === j ? 'page' : null"
+            (click)="go(j)"
+          >
+            <lucide-icon [img]="icons[j]" /><span>{{ n }}</span>
+          </button>
+        }
+      </nav>
+      <button
+        title="Cerrar sesión"
+        aria-label="Cerrar sesión"
+        (click)="logout()"
+      >
+        <lucide-icon [img]="i.LogOut" /><span>Cerrar sesión</span>
+      </button>
+    </aside>
+    <main>
+      <header>
+        <button aria-label="Menú" (click)="toggle()">
+          <lucide-icon [img]="i.Menu" />
+        </button>
+        <b>FarmaStock 360</b><span class="spacer"></span>
+        <button
+          title="Cambiar tema"
+          aria-label="Cambiar tema"
+          (click)="theme()"
+        >
+          <lucide-icon [img]="dark ? i.Sun : i.Moon" />
+        </button>
+        <button
+          title="Alertas de inventario"
+          aria-label="Alertas de inventario"
+          (click)="open('Alertas')"
+        >
+          <lucide-icon [img]="i.Bell" />{{ alerts.length + expires.length }}
+        </button>
+        <button (click)="go(8)" class="profile">
+          <strong>{{ user.nombre[0].toUpperCase() }}</strong><span
+            >{{ user.nombre }}<small>{{ user.rol }}</small></span
+          >
+        </button>
+      </header>
+      <div class="content">
+        <div class="heading">
+          <h1>{{ view === 0 ? "Resumen del inventario" : nav[view] }}</h1>
+          @if (admin && view < 2) {
+            <button class="primary" (click)="open('Nuevo producto')">
+              <lucide-icon [img]="i.Plus" />Nuevo producto
+            </button>
+          }
+          @if (admin && (view === 2 || view === 5)) {
+            <button
+              class="primary"
+              (click)="open(view === 2 ? 'Nueva categoría' : 'Nuevo proveedor')"
+            >
+              {{ view === 2 ? "Nueva categoría" : "Nuevo proveedor" }}
+            </button>
+          }
+          @if (view === 3 || view === 4) {
+            <button
+              class="primary"
+              (click)="open('Movimiento', undefined, view === 3 ? 1 : -1)"
+            >
+              Registrar {{ view === 3 ? "entrada" : "salida" }}
+            </button>
+          }
+          @if (view === 7 || view === 1) {
+            <button (click)="excel()">
+              <lucide-icon [img]="i.Download" />Excel</button
+            ><button (click)="print()">
+              <lucide-icon [img]="i.Printer" />Imprimir / PDF
+            </button>
+          }
+        </div>
+        @if (error && !modal) {
+          <p role="alert" class="error">
+            {{ error }} <button (click)="init()">Actualizar</button>
+          </p>
+        }
+        @if (view === 0 || view === 7) {
+          <section class="metrics">
+            <button (click)="go(1)">
+              <lucide-icon [img]="i.Boxes" />Productos<strong>{{
+                products.length
+              }}</strong
+              ><small>{{ units }} unidades</small>
+            </button>
+            <button (click)="filter(1, 'Crítico')">
+              <lucide-icon [img]="i.TriangleAlert" />Stock crítico<strong>{{
+                alerts.length
+              }}</strong
+              ><small>En el mínimo o por debajo</small>
+            </button>
+            <button (click)="go(6)">
+              <lucide-icon [img]="i.CalendarClock" />Vencimientos<strong>{{
+                expires.length
+              }}</strong
+              ><small>Vencidos o en 30 días</small>
+            </button>
+            <button (click)="go(7)">
+              <lucide-icon [img]="i.Wallet" />Valor al costo<strong>{{
+                value | currency: "PEN" : "S/ "
+              }}</strong
+              ><small>Existencias actuales</small>
+            </button>
+          </section>
+          <div class="charts">
+            <section>
+              <h2>Movimientos por mes</h2>
+              <small class="legend"
+                >Entradas <span>Salidas</span> · Unidades</small
+              >
+              <div class="bars">
+                @for (m of months; track m.mes) {
+                  <div>
+                    <div class="pair">
+                      <b [style.height.%]="(100 * m.entrada) / m.max"
+                        ><span>{{ m.entrada }}</span></b
+                      ><b [style.height.%]="(100 * m.salida) / m.max"
+                        ><span>{{ m.salida }}</span></b
+                      >
+                    </div>
+                    {{ m.mes }}
+                  </div>
+                }
+              </div>
+            </section>
+            <section>
+              <h2>Productos por categoría</h2>
+              @for (c of data.categorias; track c.nombre) {
+                <button class="category" (click)="filter(1, '', c.nombre)">
+                  {{ c.nombre }}<b>{{ count(c.nombre) }}</b
+                  ><span
+                    ><i
+                      [style.width.%]="
+                        (100 * count(c.nombre)) / (products.length || 1)
+                      "
+                    ></i
+                  ></span>
+                </button>
+              }
+            </section>
+          </div>
+          @if (view === 7) {
+            <section>
+              <h2>Productos con más salidas</h2>
+              @for (r of rotation; track $index) {
+                <p>{{ r.nombre }} · {{ r.total }} unidades</p>
+              } @empty {
+                <p>Aún no se han registrado salidas.</p>
+              }
+            </section>
+          }
+        }
+        @if (view === 0 || view === 3 || view === 4) {
+          <section>
+            <h2>
+              {{
+                view === 0
+                  ? "Últimos movimientos"
+                  : "Historial de " + nav[view].toLowerCase()
+              }}
+            </h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Fecha</th>
+                    <th>Responsable</th>
+                    <th>Unidades</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    m of history.slice(0, view === 0 ? 5 : history.length);
+                    track $index
+                  ) {
+                    <tr>
+                      <td>{{ product(m.idProducto) }}</td>
+                      <td>{{ m.fecha | date: "dd/MM/yyyy HH:mm" }}</td>
+                      <td>{{ m.usuario || "Inventario inicial" }}</td>
+                      <td>
+                        <span class="pill" [class.warn]="m.cantidad < 0"
+                          >{{ m.cantidad > 0 ? "+" : "" }}{{ m.cantidad }}</span
+                        >
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4">Sin movimientos registrados.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+        @if (view === 1 || view === 7) {
+          <section>
+            <h2>Catálogo de productos</h2>
+            <div class="filters">
+              <label class="search"
+                ><lucide-icon [img]="i.Search" /><input
+                  aria-label="Buscar producto"
+                  placeholder="Nombre, SKU, lote o código de barras"
+                  [(ngModel)]="q"
+                  (ngModelChange)="page = 0"
+              /></label>
+              <select
+                aria-label="Categoría"
+                [(ngModel)]="cat"
+                (change)="page = 0"
+              >
+                <option value="">Todas las categorías</option>
+                @for (c of data.categorias; track c.nombre) {
+                  <option>{{ c.nombre }}</option>
+                }
+              </select>
+              <select
+                aria-label="Existencias"
+                [(ngModel)]="status"
+                (change)="page = 0"
+              >
+                <option value="">Todos los estados</option>
+                <option>Crítico</option>
+                <option>Disponible</option>
+                <option>Stock bajo</option>
+                <option>Agotado</option>
+              </select>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    @for (
+                      col of [
+                        ["nombre", "Producto"],
+                        ["categoria", "Categoría"],
+                        ["precioVenta", "Precio"],
+                        ["stockActual", "Existencias"],
+                      ];
+                      track col[0]
+                    ) {
+                      <th>
+                        <button (click)="order($any(col[0]))">
+                          {{ col[1] }}
+                          {{
+                            sortKey === col[0] ? (dir === 1 ? "↑" : "↓") : "↕"
+                          }}
+                        </button>
+                      </th>
+                    }
+                    <th>{{ view === 1 ? "Acciones" : "Costo total" }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of rows; track p.id; let j = $index) {
+                    <tr
+                      [class.hiddenRow]="
+                        view === 1 &&
+                        (j < page * size || j >= (page + 1) * size)
+                      "
+                    >
+                      <td>
+                        @if (p.foto) {
+                          <img class="thumb" [src]="p.foto" alt="" />
+                        }
+                        <b>{{ p.nombre }}</b
+                        ><small>{{ p.sku }} · {{ p.lote }}</small>
+                      </td>
+                      <td>{{ p.categoria }}</td>
+                      <td>{{ p.precioVenta | currency: "PEN" : "S/ " }}</td>
+                      <td>
+                        <span
+                          class="pill"
+                          [class.warn]="p.stockActual <= p.stockMinimo"
+                          [class.bad]="!p.stockActual"
+                          >{{ p.stockActual }} · {{ stock(p) }}</span
+                        >
+                      </td>
+                      @if (view === 1) {
+                        <td>
+                          <div class="actions">
+                            <button
+                              title="Mover stock"
+                              aria-label="Mover stock"
+                              (click)="open('Movimiento', p)"
+                            >
+                              <lucide-icon [img]="i.ArrowLeftRight" />
+                            </button>
+                            @if (admin) {
+                              <button
+                                title="Editar"
+                                aria-label="Editar"
+                                (click)="open('Editar producto', p)"
+                              >
+                                <lucide-icon [img]="i.PenLine" /></button
+                              ><button
+                                title="Dar de baja"
+                                aria-label="Dar de baja"
+                                (click)="open('Dar de baja', p)"
+                              >
+                                <lucide-icon [img]="i.Archive" />
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      } @else {
+                        <td>
+                          {{
+                            p.stockActual * p.costoCompra
+                              | currency: "PEN" : "S/ "
+                          }}
+                        </td>
+                      }
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="5">No se encontraron productos.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (view === 1) {
+              <div class="pager">
+                {{ rows.length }} productos
+                <select
+                  aria-label="Filas por página"
+                  [(ngModel)]="size"
+                  (change)="page = 0"
+                >
+                  @for (n of [5, 10, 25]; track n) {
+                    <option [ngValue]="n">{{ n }}</option>
+                  }
+                </select>
+                <button
+                  aria-label="Anterior"
+                  [disabled]="!page"
+                  (click)="page = page - 1"
+                >
+                  ‹</button
+                >{{ page + 1
+                }}<button
+                  aria-label="Siguiente"
+                  [disabled]="(page + 1) * size >= rows.length"
+                  (click)="page = page + 1"
+                >
+                  ›
+                </button>
+              </div>
+            }
+          </section>
+        }
+        @if (view === 2 || view === 5) {
+          <section>
+            @for (
+              c of view === 2 ? data.categorias : data.proveedores;
+              track c.nombre
+            ) {
+              <div class="line">
+                <b>{{ c.nombre }}</b>
+                @if (view === 2) {
+                  <button (click)="filter(1, '', c.nombre)">
+                    {{ count(c.nombre) }} productos
+                    <lucide-icon [img]="i.ChevronRight" />
+                  </button>
+                } @else {
+                  <span>{{ c.contacto }}</span>
+                }
+              </div>
+            } @empty {
+              <p>Sin proveedores registrados.</p>
+            }
+          </section>
+        }
+        @if (view === 6) {
+          <section>
+            <h2>Control por lote</h2>
+            <p>Productos vencidos o que vencen en los próximos 30 días.</p>
+            @for (p of expires; track p.id) {
+              <div class="line">
+                <b>{{ p.nombre }} · {{ p.lote }}</b
+                >{{ p.fechaVencimiento | date: "dd/MM/yyyy"
+                }}<span class="pill" [class.bad]="days(p) < 0">{{
+                  days(p) < 0
+                    ? "Vencido"
+                    : days(p) === 0
+                      ? "Vence hoy"
+                      : "Vence en " + days(p) + " días"
+                }}</span>
+              </div>
+            } @empty {
+              <p>No hay alertas de vencimiento.</p>
+            }
+          </section>
+        }
+        @if (view === 8) {
+          <section>
+            <div class="line">
+              <b>{{ user.nombre }} · {{ user.rol }}</b
+              ><button (click)="theme()">
+                Usar tema {{ dark ? "claro" : "oscuro" }}
+              </button>
+            </div>
+            @if (admin) {
+              <div class="line">
+                <h2>Usuarios</h2>
+                <button class="primary" (click)="open('Nuevo usuario')">
+                  Nuevo usuario
+                </button>
+              </div>
+              @for (u of data.usuarios; track u.nombre) {
+                <div class="line">
+                  {{ u.nombre }} · {{ u.rol }}
+                  @if (u.nombre !== user.nombre) {
+                    <button (click)="switchUser(u)">
+                      {{ u.activo ? "Suspender" : "Reactivar" }}
+                    </button>
+                  }
+                </div>
+              }
+              <div class="line">
+                Copia local de la base de datos<button (click)="backup()">
+                  Crear respaldo
+                </button>
+              </div>
+            }
+          </section>
+          @if (admin) {
+            <section>
+              <h2>Auditoría</h2>
+              @for (a of data.auditoria; track $index) {
+                <div class="line">
+                  <span>{{ a.accion }} · {{ a.detalle }}</span
+                  ><small
+                    >{{ a.usuario }} ·
+                    {{ a.fecha | date: "dd/MM/yyyy HH:mm" }}</small
+                  >
+                </div>
+              }
+            </section>
+          }
+        }
+      </div>
+    </main>
+  }
+  @if (notice) {
+    <div class="toast" role="status">{{ notice }}</div>
+  }
+  <dialog
+    #dialog
+    aria-labelledby="dialog-title"
+    (cancel)="$event.preventDefault(); cancel()"
+  >
+    @if (discard) {
+      <h2 id="dialog-title">¿Descartar los cambios?</h2>
+      <div class="actions">
+        <button (click)="discard = false">Seguir editando</button
+        ><button class="primary" (click)="close()">Descartar</button>
+      </div>
+    } @else {
+      <form (ngSubmit)="save()" ngNativeValidate>
+        <div class="heading">
+          <h2 id="dialog-title">{{ modal }}</h2>
+          <button type="button" aria-label="Cerrar" (click)="cancel()">
+            <lucide-icon [img]="i.X" />
+          </button>
+        </div>
+        @if (modal === "Alertas") {
+          <button type="button" (click)="close(); filter(1, 'Crítico')">
+            Stock crítico · {{ alerts.length }}</button
+          ><button type="button" (click)="close(); go(6)">
+            Vencimientos · {{ expires.length }}
+          </button>
+        } @else if (modal === "Movimiento") {
+          <label
+            >Producto<select name="id" required [(ngModel)]="draft.id">
+              <option value="">Selecciona un producto</option>
+              @for (p of products; track p.id) {
+                <option [value]="p.id">{{ p.nombre }} · {{ p.sku }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Tipo<select name="sign" [(ngModel)]="sign">
+              <option [ngValue]="1">Entrada</option>
+              <option [ngValue]="-1">Salida</option>
+            </select></label
+          >
+          <label
+            >Cantidad<input
+              name="cantidad"
+              type="number"
+              min="1"
+              step="1"
+              required
+              [(ngModel)]="draft.cantidad"
+          /></label>
+          @if (chosen) {
+            <p>
+              Existencias actuales <b>{{ chosen.stockActual }}</b> →
+              {{ chosen.stockActual + sign * draft.cantidad }}
+            </p>
+          }
+        } @else if (modal === "Dar de baja") {
+          <p>
+            Se retirará {{ selected?.nombre }} del catálogo activo. Se
+            conservará el historial.
+          </p>
+        } @else if (modal.endsWith("producto")) {
+          @if (duplicate) {
+            <p class="error">Ese SKU ya existe.</p>
+          }
+          <div class="fields">
+            <label class="photo"
+              >Foto opcional · hasta 64 KB<input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                (change)="photo($event)"
+            /></label>
+            @if (draft.foto) {
+              <div>
+                <img
+                  class="thumb"
+                  [src]="draft.foto"
+                  alt="Vista previa"
+                /><button type="button" (click)="draft.foto = null">
+                  Quitar foto
+                </button>
+              </div>
+            }
+            <label
+              >Nombre<input
+                name="nombre"
+                required
+                minlength="4"
+                maxlength="80"
+                [(ngModel)]="draft.nombre"
+            /></label>
+            <label
+              >SKU<input
+                name="sku"
+                placeholder="MED-0001"
+                pattern="[A-Z]{3}-[0-9]{4}"
+                [readonly]="!!selected"
+                required
+                [(ngModel)]="draft.sku"
+            /></label>
+            <label
+              >Código de barras<input
+                name="codigo"
+                inputmode="numeric"
+                required
+                pattern="[0-9]{8,14}"
+                (keydown.enter)="$event.preventDefault()"
+                [(ngModel)]="draft.codigoBarras"
+            /></label>
+            <label
+              >Lote<input name="lote" required [(ngModel)]="draft.lote"
+            /></label>
+            <label
+              >Categoría<select name="categoria" [(ngModel)]="draft.categoria">
+                @for (c of data?.categorias; track c.nombre) {
+                  <option>{{ c.nombre }}</option>
+                }
+              </select></label
+            >
+            <label
+              >Proveedor<select name="proveedor" [(ngModel)]="draft.proveedor">
+                <option value="">Sin asignar</option>
+                @for (c of data?.proveedores; track c.nombre) {
+                  <option>{{ c.nombre }}</option>
+                }
+              </select></label
+            >
+            <label
+              >Costo S/<input
+                name="costo"
+                type="number"
+                required
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="draft.costoCompra"
+            /></label>
+            <label
+              >Precio S/<input
+                name="precio"
+                type="number"
+                required
+                min="0.01"
+                step="0.01"
+                [(ngModel)]="draft.precioVenta"
+            /></label>
+            <label
+              >Stock mínimo<input
+                name="minimo"
+                required
+                type="number"
+                min="1"
+                [(ngModel)]="draft.stockMinimo"
+            /></label>
+            <label class="check"
+              ><input
+                name="perecedero"
+                type="checkbox"
+                [(ngModel)]="draft.esPerecedero"
+              />Perecedero</label
+            >
+            @if (draft.esPerecedero) {
+              <label
+                >Vencimiento<input
+                  name="fecha"
+                  required
+                  type="date"
+                  [(ngModel)]="draft.fechaVencimiento"
+              /></label>
+            }
+          </div>
+          @if (draft.precioVenta && draft.costoCompra) {
+            <p>
+              {{
+                draft.precioVenta > draft.costoCompra
+                  ? "Margen sobre venta " +
+                    (1 - draft.costoCompra / draft.precioVenta
+                      | percent: "1.1-1")
+                  : "El precio debe superar el costo."
+              }}
+            </p>
+          }
+        } @else if (modal) {
+          <label
+            >Nombre<input required name="nombre" [(ngModel)]="draft.nombre"
+          /></label>
+          @if (modal === "Nuevo proveedor") {
+            <label
+              >Contacto<input name="contacto" [(ngModel)]="draft.contacto"
+            /></label>
+          }
+          @if (modal === "Nuevo usuario") {
+            <label
+              >Rol<select name="rol" [(ngModel)]="draft.rol">
+                <option>Empleado</option>
+                <option>Administrador</option>
+              </select></label
+            ><label
+              >Contraseña inicial<input
+                name="clave"
+                type="password"
+                required
+                minlength="12"
+                maxlength="128"
+                autocomplete="new-password"
+                [(ngModel)]="draft.clave"
+            /></label>
+          }
+        }
+        @if (error) {
+          <p role="alert" class="error">{{ error }}</p>
+        }
+        @if (modal !== "Alertas") {
+          <div class="actions">
+            <button type="button" (click)="cancel()">Cancelar</button
+            ><button class="primary" [disabled]="busy">
+              {{ modal === "Dar de baja" ? modal : "Guardar" }}
+            </button>
+          </div>
+        }
+      </form>
+    }
+  </dialog>
+</div>

@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports: ['127.0.0.1:8080:80']
+    depends_on: [api]
+  api:
+    image: node:24-alpine
+    working_dir: /app
+    command: node server.cjs
+    environment:
+      HOST: 0.0.0.0
+    volumes: ['./:/app']

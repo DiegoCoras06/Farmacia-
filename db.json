@@ -1,0 +1,126 @@
+{
+  "productos": [
+    {
+      "id": "1",
+      "sku": "MED-4801",
+      "nombre": "Paracetamol 500 mg",
+      "categoria": "Analgésicos",
+      "codigoBarras": "7750000000001",
+      "lote": "L-2026",
+      "costoCompra": 4.5,
+      "precioVenta": 8,
+      "stockMinimo": 20,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    },
+    {
+      "id": "2",
+      "sku": "MED-4802",
+      "nombre": "Vitamina C 1000 mg",
+      "categoria": "Vitaminas",
+      "codigoBarras": "7750000000002",
+      "lote": "L-2026",
+      "costoCompra": 12,
+      "precioVenta": 19,
+      "stockMinimo": 10,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    },
+    {
+      "id": "3",
+      "sku": "MED-4803",
+      "nombre": "Protector solar SPF 50",
+      "categoria": "Dermocosmética",
+      "codigoBarras": "7750000000003",
+      "lote": "L-2026",
+      "costoCompra": 28,
+      "precioVenta": 45,
+      "stockMinimo": 8,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    },
+    {
+      "id": "4",
+      "sku": "MED-4804",
+      "nombre": "Gel antibacterial",
+      "categoria": "Higiene",
+      "codigoBarras": "7750000000004",
+      "lote": "L-2026",
+      "costoCompra": 5,
+      "precioVenta": 9,
+      "stockMinimo": 10,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    },
+    {
+      "id": "5",
+      "sku": "MED-4805",
+      "nombre": "Ibuprofeno 400 mg",
+      "categoria": "Analgésicos",
+      "codigoBarras": "7750000000005",
+      "lote": "L-2026",
+      "costoCompra": 6,
+      "precioVenta": 11,
+      "stockMinimo": 15,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    },
+    {
+      "id": "6",
+      "sku": "MED-4806",
+      "nombre": "Complejo B",
+      "categoria": "Vitaminas",
+      "codigoBarras": "7750000000006",
+      "lote": "L-2026",
+      "costoCompra": 9,
+      "precioVenta": 15,
+      "stockMinimo": 10,
+      "esPerecedero": true,
+      "fechaVencimiento": "2027-08-15",
+      "activo": true
+    }
+  ],
+  "movimientos": [
+    {
+      "id": "M1",
+      "idProducto": "1",
+      "cantidad": 12,
+      "fecha": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "M2",
+      "idProducto": "2",
+      "cantidad": 48,
+      "fecha": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "M3",
+      "idProducto": "3",
+      "cantidad": 32,
+      "fecha": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "M4",
+      "idProducto": "4",
+      "cantidad": 7,
+      "fecha": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "M5",
+      "idProducto": "5",
+      "cantidad": 65,
+      "fecha": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "M6",
+      "idProducto": "6",
+      "cantidad": 24,
+      "fecha": "2026-12-01T12:00:00Z"
+    }
+  ]
+}
